@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fallen Lineage — Knife Throw: Legends of the World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=hd11">
+<script type="importmap">
+{"imports":{
+    "./js/perf.js": "./js/perf.js?v=hd11",
+    "./js/story.js": "./js/story.js?v=hd11",
+    "./js/relics.js": "./js/relics.js?v=hd11",
+    "./js/ui.js": "./js/ui.js?v=hd11",
+    "./js/save.js": "./js/save.js?v=hd11",
+    "./js/life.js": "./js/life.js?v=hd11",
+    "./js/atmos.js": "./js/atmos.js?v=hd11",
+    "./js/menu.js": "./js/menu.js?v=hd11",
+    "./js/world.js": "./js/world.js?v=hd11",
+    "./js/textures.js": "./js/textures.js?v=hd11",
+    "./js/ground.js": "./js/ground.js?v=hd11",
+    "./js/stages.js": "./js/stages.js?v=hd11",
+    "./js/daylight.js": "./js/daylight.js?v=hd11",
+    "./js/engine.js": "./js/engine.js?v=hd11",
+    "./js/explore.js": "./js/explore.js?v=hd11",
+    "./js/battle.js": "./js/battle.js?v=hd11",
+    "./js/arenas.js": "./js/arenas.js?v=hd11",
+    "./js/throwscene.js": "./js/throwscene.js?v=hd11",
+    "./js/rigpads.js": "./js/rigpads.js?v=hd11",
+    "./js/art_boss.js": "./js/art_boss.js?v=hd11",
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"></div>
+
+  <div id="loading" class="screen">
+    <div class="load-box">
+      <div class="logo-sm"><span class="fl-silver">FALLEN</span> <span class="fl-gold">LINEAGE</span></div>
+      <div class="load-sub">KNIFE THROW: LEGENDS OF THE WORLD</div>
+      <div class="load-bar"><i id="load-fill"></i></div>
+      <div id="load-text">세계를 불러오는 중…</div>
+    </div>
+  </div>
+
+  <div id="title" class="screen hidden">
+    <div class="title-inner">
+      <h1 class="fl-logo"><span class="fl-silver">FALLEN</span><span class="fl-gold">LINEAGE</span></h1>
+      <div class="fl-sub">KNIFE THROW: LEGENDS OF THE WORLD</div>
+      <div class="title-menu">
+        <button id="btn-play" class="tbtn fl-btn">PLAY</button>
+        <button id="btn-server" class="tbtn fl-btn">SERVER</button>
+        <button id="btn-title-settings" class="tbtn fl-btn">SETTINGS</button>
+      </div>
+      <div class="title-foot">ENTER THE WORLD · BUILD YOUR LEGACY · SURVIVE THE FALL</div>
+    </div>
+  </div>
+
+  <!-- PART 36: character & save slots -->
+  <div id="slots" class="screen hidden">
+    <div class="slots-box">
+      <div class="slots-head">
+        <button class="ibtn" id="slots-back" title="뒤로">←</button>
+        <h2>CHARACTER &amp; SAVE SLOTS</h2>
+        <span id="slots-cloud" class="tag"></span>
+      </div>
+      <div class="slots-bar">
+        <button data-sort="recent" class="on">최근</button><button data-sort="time">플레이 시간</button><button data-sort="slot">슬롯 번호</button>
+        <input id="slots-search" type="search" placeholder="캐릭터 검색" maxlength="12" autocomplete="off">
+      </div>
+      <div id="slots-list"></div>
+      <div id="slot-actions" class="frame hidden"></div>
+      <div class="slots-foot small muted" id="slots-foot"></div>
+    </div>
+    <input type="file" id="import-file" accept="application/json,.json" class="hidden">
+  </div>
+
+  <div id="server" class="screen hidden">
+    <div class="frame server-box" id="server-box"></div>
+  </div>
+
+  <div id="save-chip" class="hidden"></div>
+
+  <div id="ending" class="screen hidden">
+    <div class="ending-box" id="ending-box"></div>
+  </div>
+
+  <!-- Exploration HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-status" class="frame">
+      <div class="hs-row"><span id="hs-name">여행자</span><span class="lv">Lv <b id="hs-lv">1</b></span></div>
+      <div class="bar hp"><i id="hs-hp"></i><span id="hs-hp-t">100/100</span></div>
+      <div class="bar xp"><i id="hs-xp"></i><span id="hs-xp-t">0/80</span></div>
+      <div class="hs-row small"><span class="coin">◆ <b id="hs-coins">0</b></span><span id="hs-title" class="muted"></span></div>
+    </div>
+    <div id="hud-region" class="frame">
+      <div id="hr-name">FOREST VILLAGE</div>
+      <div id="hr-sub" class="muted">탐험도 0%</div>
+    </div>
+    <div id="hud-quest" class="frame"></div>
+    <div id="minimap-wrap" class="frame"><canvas id="minimap" width="168" height="126"></canvas></div>
+    <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-t"></span></div>
+    <button id="btn-menu" class="ibtn" title="메뉴 (Esc)">☰</button>
+  </div>
+
+  <div id="encounter" class="hidden"></div>
+  <!-- Boss cinematics -->
+  <div id="cine" class="hidden"><div id="cine-card"></div><button id="cine-skip">건너뛰기 ▸</button></div>
+
+  <!-- Battle HUD -->
+  <div id="bhud" class="hidden">
+    <div id="b-enemy" class="frame">
+      <div class="be-row"><span id="be-name">몬스터</span><span id="be-state" class="tag">관찰 중</span></div>
+      <div class="bar ehp"><i id="be-hp"></i><div id="be-pips"></div><span id="be-hp-t"></span></div>
+      <div id="be-weak" class="muted small"></div>
+      <div id="be-parts"></div>
+    </div>
+    <div id="b-player" class="frame">
+      <div class="hs-row"><span id="bp-name">여행자</span><span class="lv">Lv <b id="bp-lv">1</b></span></div>
+      <div class="bar hp"><i id="bp-hp"></i><span id="bp-hp-t"></span></div>
+      <div class="small muted" id="bp-info"></div>
+    </div>
+    <div id="b-aim" class="frame">
+      <div class="aim-grid">
+        <label>각도 <b id="a-ang">30°</b></label>
+        <input id="s-ang" type="range" min="-20" max="75" step="0.5" value="30">
+        <label>세기 <b id="a-pow">60%</b></label>
+        <input id="s-pow" type="range" min="5" max="100" step="0.5" value="60">
+      </div>
+      <div class="aim-read">
+        <span>예상 거리 <b id="a-est">-</b></span>
+        <span>표적 <b id="a-dist">-</b></span>
+        <span>바람 <b id="a-wind">-</b></span>
+        <span>칼 <b id="a-knife">-</b></span>
+      </div>
+    </div>
+    <div id="b-btns">
+      <button id="bb-back" class="abtn mv hidden" aria-label="뒤로 이동">◀</button>
+      <button id="bb-fwd" class="abtn mv hidden" aria-label="앞으로 이동">▶</button>
+      <button id="bb-dodge" class="abtn">회피<small id="k-dodge">Shift</small></button>
+      <button id="bb-throw" class="abtn main">투척<small id="k-throw">Space</small></button>
+    </div>
+    <button id="bb-flee" class="ibtn small-btn" title="후퇴">⟲ 후퇴</button>
+    <div id="b-mode" class="frame hidden"></div>
+    <div id="b-help" class="small muted">드래그: 뒤로 당겨 조준 · W/S 각도 · Q/E 세기 · A/D 이동 · Space 투척 · Shift 회피</div>
+  </div>
+
+  <div id="grade" class="hidden"></div>
+  <div id="combo" class="hidden"></div>
+  <div id="forge" class="hidden"><div class="forge-box frame"><canvas id="forge-cv" width="320" height="200"></canvas><div id="forge-msg"></div><button class="btn hidden" id="forge-skip">강화 스킵 ▶▶</button><div id="forge-btns" class="hidden"><button class="tbtn" id="forge-continue">CONTINUE<small>다음 강화 준비</small></button><button class="tbtn" id="forge-exit">EXIT<small>대장간 나가기</small></button></div></div></div>
+  <div id="banner" class="hidden"><div id="banner-t"></div><div id="banner-s"></div></div>
+  <div id="toasts"></div>
+
+  <div id="dialog" class="hidden">
+    <div id="dlg-face"></div>
+    <div class="dlg-name" id="dlg-name"></div>
+    <div class="dlg-text" id="dlg-text"></div>
+    <div class="dlg-choices" id="dlg-choices"></div>
+    <div class="dlg-next">▼</div>
+  </div>
+
+  <div id="result" class="hidden"><div class="frame res-box" id="result-box"></div></div>
+
+  <div id="menu" class="hidden">
+    <div class="menu-box frame">
+      <div class="menu-tabs" id="menu-tabs"></div>
+      <div class="menu-body" id="menu-body"></div>
+      <button class="menu-close" id="menu-close">✕</button>
+    </div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <button id="t-act" class="tbtn-round">E</button>
+  </div>
+
+  <div id="fade"></div>
+  <div id="story-black" class="hidden"></div>
+  <div id="bars"><i></i><i></i></div>
+  <div id="cap" class="hidden"></div>
+  <div id="chap" class="hidden"></div>
+  <div id="paper" class="hidden"></div>
+  <button id="story-skip">건너뛰기 ▸▸</button>
+</div>
+<script type="module" src="js/main.js?v=hd11"></script>
+</body>
+</html>

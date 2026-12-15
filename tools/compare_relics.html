@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>전후 비교</title><style>body{margin:0;background:#111;color:#eee;font:14px sans-serif}div{display:flex;gap:4px}canvas{width:50vw}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<div><canvas id=a></canvas><canvas id=b></canvas></div><pre id=log></pre>
+<script type=module>
+// developer page: the same spot before (left) and after (right). window.shot(region, x, z, {flat, zoom, arena})
+import * as THREE from 'three';
+const V = [await import('/backup_before_relics/js/world.js'), await import('/js/world.js')], DL = await import('/js/daylight.js'), AT = await import('/js/atmos.js'), C = ['a', 'b'].map(i => document.getElementById(i));
+const R = C.map(c => { const r = new THREE.WebGLRenderer({ canvas: c, antialias: true }); r.setSize(960, 960, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; return r; });
+const K = {};
+window.shot = (id, x, z, o = {}) => { const out = []; V.forEach((v, i) => { const key = i + id + !!o.arena; let t = performance.now(); const S = K[key] || (K[key] = v.buildRegion(id, { flags: {} }, !!o.arena)); t = performance.now() - t;
+  const cam = new THREE.PerspectiveCamera(30 / (o.zoom || 1), 1, .3, 600), y = (S.map.at(x, z) || { h: 0 }).h + .8; cam.position.set(x, y + 12.5, z + 17.5); cam.lookAt(x, y, z); const T = S.theme; S.sun.position.set(x + T.sun[0] * 30, y + T.sun[1] * 30, z + T.sun[2] * 30); S.sun.target.position.set(x, y, z); { DL.applyDay(S, DL.daylight(T, id, o.h === undefined ? null : o.h)); DL.placeSun(S.sun, S.day.dir, x, y, z - 5); }
+  const keep = [S.sun.visible, S.hemi.intensity, S.hemi.color.getHex(), S.hemi.groundColor.getHex(), S.scene.fog]; if (o.flat) { S.sun.visible = false; S.hemi.intensity = 3.1; S.hemi.color.set('#fff'); S.hemi.groundColor.set('#fff'); S.scene.fog = null; R[i].toneMapping = THREE.NoToneMapping; } else R[i].toneMapping = THREE.ACESFilmicToneMapping;
+  S.scene.traverse(q => { if (q.material && o.flat !== S._f) q.material.needsUpdate = true; }); S._f = o.flat; if (o.t !== undefined) S.anim.forEach(f => f(.016, o.t)); if (S.scene.userData.air) S.scene.userData.air.p = [x, z]; cam.layers.enable(1); cam.updateMatrixWorld(); AT.prepareScene(R[i], S.scene, cam, 21.5, o.mirror === undefined ? .5 : o.mirror); R[i].render(S.scene, cam); const f = R[i].info.render; out.push({ build: Math.round(t), tris: f.triangles, calls: f.calls });
+  [S.sun.visible, S.hemi.intensity] = keep; S.hemi.color.set(keep[2]); S.hemi.groundColor.set(keep[3]); S.scene.fog = keep[4]; }); return JSON.stringify(out); };
+window.ready = true;
+</script>

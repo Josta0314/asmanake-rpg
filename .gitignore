@@ -1,0 +1,8 @@
+# local snapshots made before each change (git history replaces them)
+backup_before_*/
+# editor / assistant local settings
+.claude/
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini

@@ -1,0 +1,493 @@
+/*
+VOICE: quiet, cinematic JRPG — the world is the star, UI whispers.
+IDEA: brass-trimmed travel journal laid over a diorama.
+PICTURE: the live HD-2D scene fills the whole screen.
+COLOUR/TYPE: ink navy glass, thin antique-gold rules, parchment text; Cinzel titles, Noto Sans KR body.
+LAYOUT: corners only; centre stays clear for play.
+*/
+:root{
+  color-scheme:dark;
+  --glass:rgba(14,17,28,.80);
+  --glass2:rgba(22,26,40,.92);
+  --gold:#cdb27a;
+  --gold-d:rgba(205,178,122,.45);
+  --ink:#efe7d4;
+  --muted:#a59d8a;
+  --hp:#7fc27a;
+  --hp2:#c9e39a;
+  --xp:#7aa7d8;
+  --red:#d9604f;
+  --perfect:#ffe9a3;
+  --rare:#6fa8ff;--epic:#c085ff;--legend:#ffb444;--mythic:#ff6fa8;--common:#cfcfcf;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#07080d;color:var(--ink);overflow:hidden;
+  font:14px/1.45 "Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;inset:0}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%!important;height:100%!important}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+b{font-weight:700}
+
+/* HD-2D window frame: dark glass, hairline gold border, bright gold corner brackets and a soft top sheen */
+.frame{--cg:#e9cf8e;background:
+    linear-gradient(var(--cg),var(--cg)) left top/9px 2px no-repeat,linear-gradient(var(--cg),var(--cg)) left top/2px 9px no-repeat,
+    linear-gradient(var(--cg),var(--cg)) right top/9px 2px no-repeat,linear-gradient(var(--cg),var(--cg)) right top/2px 9px no-repeat,
+    linear-gradient(var(--cg),var(--cg)) left bottom/9px 2px no-repeat,linear-gradient(var(--cg),var(--cg)) left bottom/2px 9px no-repeat,
+    linear-gradient(var(--cg),var(--cg)) right bottom/9px 2px no-repeat,linear-gradient(var(--cg),var(--cg)) right bottom/2px 9px no-repeat,
+    linear-gradient(180deg,rgba(255,236,190,.07),rgba(255,236,190,0) 38%),
+    linear-gradient(180deg,var(--glass2),var(--glass));border:1px solid var(--gold-d);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,230,170,.14),0 6px 20px rgba(0,0,0,.35);
+  border-radius:3px;padding:8px 12px;backdrop-filter:blur(3px)}
+
+/* loading / title */
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:40}
+#loading{background:#07080d}
+.load-box{text-align:center;width:min(420px,86vw)}
+.logo-sm{font:700 34px "Cinzel",serif;letter-spacing:.06em;color:var(--gold)}
+.load-sub{font:500 12px "Cinzel",serif;color:var(--muted);margin-bottom:22px}
+.load-bar{height:3px;background:#1c1f2a;border-radius:2px;overflow:hidden}
+.load-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+#load-text{margin-top:10px;color:var(--muted);font-size:12px}
+#title{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,rgba(0,0,0,.65) 100%)}
+.title-inner{text-align:center;padding:16px}
+.logo{font:700 clamp(40px,8vw,84px)/1 "Cinzel",serif;color:#f4e3b5;letter-spacing:.04em;
+  text-shadow:0 2px 0 #5a4320,0 0 30px rgba(255,210,130,.35),0 8px 30px rgba(0,0,0,.8)}
+.logo-sub{font:500 clamp(12px,2vw,18px) "Cinzel",serif;color:var(--gold);margin-top:10px;letter-spacing:.12em;text-shadow:0 2px 8px #000}
+.title-menu{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:40px}
+.tbtn{min-width:220px;padding:11px 20px;background:rgba(10,12,20,.72);border:1px solid var(--gold-d);color:var(--ink);
+  font-size:15px;letter-spacing:.05em;border-radius:2px;transition:background .15s,border-color .15s}
+.tbtn:hover,.tbtn:focus-visible{background:rgba(60,48,24,.75);border-color:var(--gold);outline:none}
+.tbtn:disabled{opacity:.4;cursor:default}
+.title-foot{margin-top:46px;font:500 11px "Cinzel",serif;color:rgba(239,231,212,.6);letter-spacing:.14em}
+
+/* explore HUD */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+#hud > *{pointer-events:auto}
+#hud-status{position:absolute;left:12px;top:12px;width:230px}
+.hs-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hs-row.small{font-size:12px;margin-top:4px}
+.lv{font:500 13px "Cinzel",serif;color:var(--gold)}
+.bar{position:relative;height:12px;background:#11131b;border:1px solid rgba(255,255,255,.1);margin-top:5px;border-radius:1px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:50%;transition:width .25s}
+.bar span{position:absolute;right:4px;top:-2px;font-size:10px;color:#fff;text-shadow:0 1px 1px #000}
+.bar.hp i{background:linear-gradient(180deg,var(--hp2),var(--hp))}
+.bar.xp{height:6px}.bar.xp span{display:none}
+.bar.xp i{background:linear-gradient(180deg,#a9c9ef,var(--xp))}
+.bar.ehp{height:10px}
+.bar.ehp i{background:linear-gradient(180deg,#f08a6c,#b8402f)}
+.coin{color:#e9cf86}
+#hud-region{position:absolute;right:12px;top:12px;text-align:right;min-width:190px}
+#hr-name{font:700 15px "Cinzel",serif;color:#f1dfb0;letter-spacing:.05em}
+#hud-quest{position:absolute;right:12px;top:78px;width:240px;font-size:12px}
+#hud-quest:empty{display:none}
+#hud-quest .qh{font:500 11px "Cinzel",serif;color:var(--gold);letter-spacing:.08em}
+#hud-quest .qt{margin-top:2px}
+#hud-quest .qd{color:var(--muted)}
+#minimap-wrap{position:absolute;right:12px;bottom:12px;padding:4px}
+#minimap{display:block;width:168px;height:126px;image-rendering:pixelated}
+#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:var(--glass2);border:1px solid var(--gold-d);
+  padding:6px 14px;border-radius:2px;display:flex;gap:8px;align-items:center;font-size:13px}
+kbd{font:700 11px "Cinzel",serif;border:1px solid var(--gold);border-radius:2px;padding:1px 5px;color:var(--gold)}
+.ibtn{position:absolute;left:12px;bottom:12px;width:44px;height:44px;background:var(--glass2);border:1px solid var(--gold-d);border-radius:3px;font-size:20px;color:var(--gold)}
+.ibtn:hover{border-color:var(--gold)}
+
+/* battle HUD */
+#bhud{position:absolute;inset:0;pointer-events:none;z-index:10}
+#bhud > *{pointer-events:auto}
+#b-enemy{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(440px,70vw)}
+.be-row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#be-name{font:700 14px "Cinzel","Noto Sans KR",serif;color:#f4dfb0}
+.tag{font-size:11px;padding:1px 7px;border:1px solid var(--gold-d);border-radius:2px;color:var(--muted)}
+.tag.warn{color:#ffb4a0;border-color:#d9604f;animation:pulse .5s infinite alternate}
+.tag.rage{color:#ff7a6a;border-color:#ff7a6a}
+@keyframes pulse{to{background:rgba(217,96,79,.25)}}
+#be-parts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#be-parts span{font-size:10px;padding:0 5px;border:1px solid rgba(255,255,255,.15);border-radius:2px;color:var(--muted)}
+#be-parts span.broken{color:#8f8;border-color:#5a5;text-decoration:line-through}
+#b-player{position:absolute;left:12px;top:12px;width:210px}
+#b-aim{position:absolute;left:12px;bottom:12px;width:min(420px,calc(100vw - 210px))}
+.aim-grid{display:grid;grid-template-columns:78px 1fr;gap:4px 10px;align-items:center}
+.aim-grid label{font-size:12px;color:var(--muted)}
+.aim-grid label b{color:var(--ink);font-size:13px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#3a3221,var(--gold));border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:linear-gradient(90deg,#3a3221,var(--gold));border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;background:#f2e2b6;border:2px solid #4a3a1c;transform:rotate(45deg)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:#f2e2b6;border:2px solid #4a3a1c;border-radius:0}
+.aim-read{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:4px}
+.aim-read b{color:var(--ink)}
+#b-btns{position:absolute;right:14px;bottom:14px;display:flex;gap:10px;align-items:flex-end}
+.abtn{width:76px;height:76px;border-radius:50%;background:rgba(14,17,28,.85);border:1px solid var(--gold-d);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}
+.abtn small{font-size:9px;color:var(--muted)}
+.abtn.main{width:96px;height:96px;border:2px solid var(--gold);font-size:17px;color:#f6e6b8;background:radial-gradient(circle at 50% 35%,rgba(90,70,30,.9),rgba(14,17,28,.9))}
+.abtn:active{transform:scale(.95)}
+.abtn:disabled{opacity:.35}
+.small-btn{width:auto;height:32px;font-size:12px;padding:0 10px;top:auto;bottom:auto;left:auto;right:12px;top:12px;position:absolute}
+#b-mode{position:absolute;right:12px;top:52px;min-width:170px;font-size:12px}
+#b-help{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;white-space:nowrap;text-shadow:0 1px 2px #000;pointer-events:none!important}
+
+#grade{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:700 46px "Cinzel",serif;letter-spacing:.06em;pointer-events:none;z-index:20;
+  text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 24px currentColor;animation:gradeIn .9s ease-out forwards;white-space:nowrap}
+#grade small{display:block;text-align:center;font:500 14px "Noto Sans KR";letter-spacing:0;color:#fff;text-shadow:0 1px 3px #000}
+@keyframes gradeIn{0%{opacity:0;transform:translate(-50%,-30%) scale(1.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}
+#banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;z-index:22;animation:bannerIn 3s ease forwards}
+#banner-t{font:700 clamp(26px,4.5vw,46px) "Cinzel",serif;color:#f6e7bd;text-shadow:0 2px 12px #000,0 0 30px rgba(255,210,130,.3);letter-spacing:.06em}
+#banner-s{font-size:14px;color:var(--ink);margin-top:6px;text-shadow:0 1px 4px #000}
+#banner::before,#banner::after{content:"";display:block;height:1px;margin:10px auto;width:min(520px,70vw);background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+@keyframes bannerIn{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#toasts{position:absolute;left:50%;top:80px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:25;pointer-events:none}
+.toast{background:var(--glass2);border:1px solid var(--gold-d);padding:6px 14px;border-radius:2px;font-size:13px;animation:toast 3.2s ease forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translateY(-8px)}10%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+
+/* dialog */
+#dialog{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 24px));min-height:110px;z-index:30;
+  background:linear-gradient(180deg,rgba(18,21,34,.95),rgba(10,12,20,.93));border:1px solid var(--gold);padding:14px 18px 22px;border-radius:3px;cursor:pointer}
+.dlg-name{position:absolute;top:-14px;left:16px;background:#1a1d2b;border:1px solid var(--gold);padding:1px 12px;font:700 13px "Noto Sans KR";color:#f1dfb0}
+.dlg-text{font-size:15px;line-height:1.7;white-space:pre-wrap}
+.dlg-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dlg-choices button{background:rgba(40,34,20,.6);border:1px solid var(--gold-d);padding:6px 14px;border-radius:2px}
+.dlg-choices button:hover{border-color:var(--gold)}
+.dlg-next{position:absolute;right:14px;bottom:4px;color:var(--gold);font-size:11px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* result */
+#result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:32}
+.res-box{width:min(420px,92vw);padding:18px 22px;text-align:center}
+.res-box h2{margin:0 0 4px;font:700 28px "Cinzel",serif;color:#f6e3ae;letter-spacing:.06em}
+.res-box .rl{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07);padding:5px 0;font-size:13px}
+.res-box .tbtn{margin-top:14px;min-width:160px}
+
+/* menu */
+#menu{position:absolute;inset:0;background:rgba(3,4,8,.55);z-index:35;display:flex;align-items:center;justify-content:center}
+.menu-box{position:relative;width:min(980px,96vw);height:min(640px,92vh);display:flex;flex-direction:column;padding:0}
+.menu-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--gold-d);flex:none;padding-right:44px}
+.menu-tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;color:var(--muted);font-size:13px}
+.menu-tabs button.on{color:#f3e0b0;border-color:var(--gold)}
+.menu-body{flex:1;overflow:auto;padding:16px 18px}
+.menu-close{position:absolute;right:6px;top:4px;width:40px;height:40px;background:none;border:0;color:var(--gold);font-size:18px}
+.mh{font:700 16px "Cinzel","Noto Sans KR",serif;color:#f1dfb0;margin:0 0 10px;letter-spacing:.04em}
+.mh2{font:500 13px "Noto Sans KR";color:var(--gold);margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);padding:10px;border-radius:3px;position:relative}
+.card.eq{border-color:var(--gold)}
+.card.locked{opacity:.55}
+.card canvas{image-rendering:pixelated;display:block;margin:0 auto 6px;background:radial-gradient(circle,rgba(255,255,255,.06),transparent 70%)}
+.card .nm{font-weight:700;font-size:13px}
+.card .ds{font-size:11px;color:var(--muted);min-height:30px}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;flex-wrap:wrap}
+.r-COMMON{color:var(--common)}.r-RARE{color:var(--rare)}.r-EPIC{color:var(--epic)}.r-LEGENDARY{color:var(--legend)}.r-MYTHIC{color:var(--mythic)}
+.btn{background:rgba(60,48,24,.6);border:1px solid var(--gold-d);padding:5px 12px;border-radius:2px;font-size:12px;min-height:30px}
+.btn:hover:not(:disabled){border-color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:default}
+.stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 18px;font-size:13px}
+.stat div{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
+.stat div span:first-child{color:var(--muted)}
+.ql{border-left:2px solid var(--gold-d);padding:6px 10px;margin-bottom:8px;background:rgba(255,255,255,.02)}
+.ql.main{border-color:var(--gold)}
+.ql.done{opacity:.5}
+.ql .qn{font-weight:700}
+.ql .qx{font-size:12px;color:var(--muted)}
+.pbar{height:4px;background:#222;margin-top:5px}.pbar i{display:block;height:100%;background:var(--gold)}
+.mat{display:inline-flex;gap:4px;align-items:center;border:1px solid rgba(255,255,255,.1);padding:2px 8px;border-radius:2px;margin:2px;font-size:12px}
+.mat.lack{color:#e88}
+.wm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.wm .card .nm{font-family:"Cinzel","Noto Sans KR",serif}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);gap:12px}
+.set-row input[type=range]{max-width:220px}
+select{background:#151826;color:var(--ink);border:1px solid var(--gold-d);padding:5px 8px;font:inherit;border-radius:2px}
+.tier{display:flex;flex-wrap:wrap;gap:6px}
+.tier button{width:44px;height:40px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.03);border-radius:2px;font-size:12px}
+.tier button.clear{border-color:var(--gold);color:#f0dca8}
+.tier button:disabled{opacity:.3}
+
+/* touch */
+#touch{position:absolute;inset:0;pointer-events:none;z-index:12}
+#joy{position:absolute;left:22px;bottom:70px;width:120px;height:120px;border-radius:50%;border:1px solid var(--gold-d);background:rgba(10,12,20,.35);pointer-events:auto}
+#joy-knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(205,178,122,.5)}
+.tbtn-round{position:absolute;right:200px;bottom:30px;width:64px;height:64px;border-radius:50%;background:rgba(14,17,28,.8);border:1px solid var(--gold);color:var(--gold);pointer-events:auto;font:700 18px "Cinzel"}
+
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50;transition:opacity .45s}
+#fade.on{opacity:1}
+
+@media (max-width:700px){
+  #hud-status{width:180px;padding:6px 8px}
+  #hud-quest{display:none}
+  #hud-region{min-width:0}
+  #minimap-wrap{display:none}
+  #b-aim{width:calc(100vw - 24px);bottom:118px}
+  #b-btns{bottom:12px}
+  #b-player{width:calc(100vw - 110px)}
+  #b-enemy{top:auto;bottom:auto;margin-top:0;top:96px;width:calc(100vw - 24px)}
+  #b-help{display:none}
+  .abtn{width:64px;height:64px}.abtn.main{width:80px;height:80px}
+  .tbtn-round{right:24px;bottom:96px}
+  #grade{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){#banner,#grade,.toast{animation-duration:.01s}}
+/* ---- expansion: combo, forge, stages ---- */
+#combo{position:absolute;right:18px;top:38%;z-index:16;pointer-events:none;text-align:right;font:700 18px "Cinzel","Noto Sans KR",serif;color:#fff;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.6);transition:opacity .4s}
+#combo b{font-size:34px;color:#ffe9a3}
+#combo small{display:block;font-size:14px;color:#ffd0f0}
+#combo.tier2 b{color:#ffd27a}#combo.tier3 b{color:#ffb050;text-shadow:0 0 14px rgba(255,160,60,.7)}#combo.tier4 b{color:#ff7a5a;text-shadow:0 0 18px rgba(255,90,60,.9)}
+#combo.pop{animation:cpop .35s ease-out}#combo.broke{opacity:0}
+@keyframes cpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+#forge{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(6,8,14,.55)}
+.forge-box{padding:16px;text-align:center;width:min(360px,92vw)}
+#forge-cv{width:100%;height:auto;image-rendering:pixelated;border-radius:6px;background:#140e0a}
+#forge-msg{min-height:44px;margin:10px 0;font:700 18px "Cinzel","Noto Sans KR",serif}
+#forge-msg small{display:block;font:400 13px "Noto Sans KR",sans-serif;color:#c8c0b0;margin-top:4px}
+.enh-table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.enh-table td{padding:5px 6px;border-bottom:1px solid rgba(205,178,122,.18)}
+.enh-table td:last-child{text-align:right;font-weight:700}
+.risk{color:#ff9a8a}.safe{color:#9fe8a0}
+.prot-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.prot-row input{width:18px;height:18px}
+.enhbar{display:flex;gap:3px;margin:6px 0}.enhbar i{flex:1;height:6px;border-radius:2px;background:rgba(255,255,255,.12)}.enhbar i.on{background:linear-gradient(90deg,#cdb27a,#ffe9a3)}
+.knife-eq{animation:keq .6s ease-out}@keyframes keq{0%{transform:rotate(-30deg) scale(.6);filter:brightness(2.2)}60%{transform:rotate(8deg) scale(1.1)}100%{transform:none;filter:none}}
+.abil{margin-top:6px;padding:6px 8px;border-left:2px solid #c8a0ff;background:rgba(160,120,255,.08);font-size:12px;line-height:1.5}
+.stage-name{font-size:10px;line-height:1.1;display:block;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier button{min-width:56px}
+.logline{font-size:12px;color:#b8b0a0;border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
+@media (max-width:700px){#combo{top:auto;bottom:300px;right:12px}}
+
+.forge-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:start}
+@media (max-width:640px){.forge-grid{grid-template-columns:1fr}}
+
+/* ===== PART 35: FALLEN LINEAGE title ===== */
+#title{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.35) 100%);align-items:flex-start}
+#title .title-inner{margin-top:max(4vh,14px);width:100%}
+.fl-logo{margin:0;display:flex;flex-direction:column;align-items:center;line-height:.92;font-family:"Cinzel",serif;font-weight:700;letter-spacing:.05em;pointer-events:none}
+.fl-logo span{display:block;font-size:clamp(46px,min(12vw,15vh),150px)}
+.fl-silver{background:linear-gradient(180deg,#ffffff 0%,#dfe5ee 38%,#8d97a6 52%,#e9eef5 70%,#a9b2bf 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #39404c) drop-shadow(0 4px 0 #1b1f27) drop-shadow(0 10px 18px rgba(0,0,0,.85))}
+.fl-gold{background:linear-gradient(180deg,#fff3c4 0%,#f3cf72 35%,#b47b22 55%,#f6d57e 72%,#9a6418 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #5b3a0c) drop-shadow(0 4px 0 #2a1a05) drop-shadow(0 10px 22px rgba(0,0,0,.85)) drop-shadow(0 0 24px rgba(255,170,60,.25))}
+.fl-sub{margin-top:clamp(6px,1.4vh,14px);font:600 clamp(11px,1.7vw,17px) "Cinzel",serif;letter-spacing:.22em;color:#e9d8a6;text-shadow:0 2px 6px #000,0 0 12px rgba(0,0,0,.9)}
+.fl-sub::before,.fl-sub::after{content:"";display:inline-block;width:clamp(20px,6vw,70px);height:1px;vertical-align:middle;margin:0 12px;background:linear-gradient(90deg,transparent,#cdb27a)}
+.fl-sub::after{background:linear-gradient(90deg,#cdb27a,transparent)}
+#title .title-menu{margin-top:clamp(16px,5vh,48px)}
+.fl-btn{min-width:min(260px,70vw);font:700 clamp(15px,2.1vh,18px) "Cinzel",serif;letter-spacing:.24em;padding:clamp(9px,1.6vh,13px) 20px;background:linear-gradient(180deg,rgba(24,20,14,.82),rgba(8,8,12,.82));border:1px solid rgba(205,178,122,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.5)}
+.fl-btn:hover,.fl-btn:focus-visible{border-color:#f0d590;color:#fff3cc;box-shadow:inset 0 0 18px rgba(255,190,90,.18),0 0 18px rgba(255,170,60,.25)}
+#title .title-foot{margin-top:clamp(14px,4vh,40px)}
+@media (max-height:520px){ .fl-logo{flex-direction:row;gap:.3em} .fl-logo span{font-size:clamp(34px,9vh,70px)} #title .title-menu{flex-direction:row;flex-wrap:wrap;justify-content:center} .fl-btn{min-width:150px} #title .title-foot{display:none} }
+
+/* ===== PART 36: slots ===== */
+#slots{background:rgba(4,6,10,.72);backdrop-filter:blur(2px);z-index:45}
+.slots-box{width:min(1180px,96vw);max-height:96vh;display:flex;flex-direction:column;gap:10px;padding:8px}
+.slots-head{display:flex;align-items:center;gap:12px}
+.slots-head h2{margin:0;font:700 clamp(16px,2.4vw,24px) "Cinzel",serif;letter-spacing:.1em;color:#f0dca8;flex:1}
+.slots-head .ibtn{position:static;width:40px;height:40px}
+.slots-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.slots-bar button{background:rgba(10,12,20,.75);border:1px solid var(--gold-d);padding:6px 12px;border-radius:2px;font-size:12px}
+.slots-bar button.on{border-color:var(--gold);color:#f3e0b0}
+.slots-bar input{margin-left:auto;background:#121522;border:1px solid var(--gold-d);color:var(--ink);padding:6px 10px;border-radius:2px;font:inherit;font-size:13px;min-width:160px}
+#slots-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow:auto;padding:2px}
+@media (max-width:900px){ #slots-list{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:460px){ #slots-list{grid-template-columns:1fr} }
+/* narrow / short screens: the whole panel scrolls as one column, so cards, actions and footer never overlap */
+@media (max-width:900px), (max-height:700px){ .slots-box{overflow-y:auto;-webkit-overflow-scrolling:touch} #slots-list{overflow:visible;flex:none} #slots-list .slot{min-height:0} .slots-head,.slots-bar{flex:none} }
+.slot{position:relative;border:1px solid rgba(205,178,122,.35);background:linear-gradient(180deg,rgba(26,24,20,.92),rgba(10,11,16,.92));border-radius:4px;padding:10px;cursor:pointer;min-height:250px;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .12s,border-color .12s}
+.slot:hover,.slot:focus-visible{border-color:var(--gold);transform:translateY(-2px);outline:none}
+.slot.sel{border-color:#f0d590;box-shadow:0 0 0 1px #f0d590,0 0 22px rgba(255,190,90,.22)}
+.slot.playing::after{content:"PLAYING";position:absolute;top:8px;right:8px;font:700 9px "Cinzel";letter-spacing:.1em;color:#1a1206;background:var(--gold);padding:1px 5px;border-radius:2px}
+.slot .sid{font:700 12px "Cinzel",serif;color:var(--gold);letter-spacing:.14em;align-self:flex-start}
+.slot canvas{image-rendering:pixelated;margin:6px 0;height:96px;background:radial-gradient(circle at 50% 70%,rgba(255,170,80,.18),transparent 65%)}
+.slot .nm{font-weight:700;font-size:15px;color:#f4e6c4}
+.slot .meta{font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px}
+.slot .meta b{color:var(--ink);font-weight:500}
+.slot.empty{border-style:dashed;justify-content:center;color:var(--muted)}
+.slot.empty .big{font:700 15px "Cinzel",serif;letter-spacing:.12em;color:#cfc3a3;margin:18px 0 6px}
+.slot.empty .plus{font:700 13px "Cinzel";color:var(--gold)}
+.slot.dim{opacity:.35}
+.slot .warn{color:#f0a080;font-size:11px}
+#slot-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
+#slot-actions .lbl{flex:1 1 100%;font-size:13px;color:#f0dca8}
+#slot-actions .btn{font:700 12px "Cinzel","Noto Sans KR",serif;letter-spacing:.08em;padding:7px 14px}
+#slot-actions .btn.danger{border-color:rgba(230,110,90,.6);color:#f3b0a0}
+#slot-actions input[type=text]{background:#121522;border:1px solid var(--gold-d);color:var(--ink);padding:7px 10px;border-radius:2px;font:inherit;width:180px}
+.slots-foot{line-height:1.5}
+/* save status chip */
+#save-chip{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:60;font:700 11px "Cinzel","Noto Sans KR",serif;letter-spacing:.1em;padding:5px 10px;border-radius:2px;background:rgba(8,10,16,.85);border:1px solid var(--gold-d);color:#e9d8a6;pointer-events:none}
+#save-chip.ok{border-color:#7ac08a;color:#bff0c8}#save-chip.bad{border-color:#e07060;color:#ffb8a8}
+/* server / cloud panel */
+#server{background:rgba(4,6,10,.7);z-index:46}
+.server-box{width:min(560px,94vw);padding:18px 20px}
+.server-box h2{margin:0 0 8px;font:700 20px "Cinzel",serif;letter-spacing:.12em;color:#f0dca8}
+.server-box .row{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}
+.server-box .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+/* ending */
+#ending{background:radial-gradient(ellipse at center,rgba(20,14,6,.55),rgba(0,0,0,.92));z-index:47}
+.ending-box{text-align:center;max-width:640px;padding:20px}
+.ending-box h2{margin:0;font:700 clamp(30px,6vw,56px) "Cinzel",serif;letter-spacing:.1em}
+.ending-box p{color:#e9dcc0;line-height:1.7}
+/* boss telegraphs label */
+.tele-label{position:absolute;z-index:19;pointer-events:none;font:700 15px "Noto Sans KR";color:#ffd0c0;text-shadow:0 2px 0 #000,0 0 8px #000;transform:translate(-50%,-50%);white-space:nowrap}
+/* ===== tutorial coach ===== */
+#tut{position:absolute;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,94vw);background:linear-gradient(180deg,rgba(26,22,14,.94),rgba(10,11,16,.94));border:1px solid var(--gold);border-radius:4px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.6);font-size:13px;line-height:1.55;color:var(--ink);animation:tutIn .25s ease}
+#tut.tut-explore{top:12px}
+#tut.tut-battle{top:122px}
+@media (max-width:820px){ #tut.tut-explore{top:auto;bottom:calc(22% + 48px)} #tut.tut-battle{top:118px} #tut{font-size:12px;padding:8px 11px} }
+#tut.done{border-color:#7ac08a}
+.tut-h{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.tut-h b{font:700 15px "Noto Sans KR",sans-serif;color:#f4e2b4}
+.tut-n{font:700 10px "Cinzel",serif;letter-spacing:.12em;color:var(--gold);border:1px solid var(--gold-d);padding:0 5px;border-radius:2px}
+.tut-ok{margin-left:auto;color:#bff0c8;font-weight:700}
+.tut-t kbd{margin:0 1px}
+.tut-bar{height:4px;background:#1a1c24;margin-top:6px;border-radius:2px;overflow:hidden}.tut-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a24e,#ffe9a3);transition:width .2s}
+.tut-b{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.tut-b button{background:rgba(10,12,20,.8);border:1px solid var(--gold-d);color:var(--muted);font-size:11px;padding:4px 9px;border-radius:2px;cursor:pointer}
+.tut-b button:hover{color:var(--ink);border-color:var(--gold)}
+.tut-b .tut-main{color:#1a1206;background:var(--gold);border-color:var(--gold);font-weight:700;font-size:12px}
+@keyframes tutIn{from{opacity:0;transform:translate(-50%,-6px)}}
+.tut-glow{animation:tutGlow 1s ease-in-out infinite alternate !important;outline:2px solid #ffd860;outline-offset:3px}
+@keyframes tutGlow{from{box-shadow:0 0 0 0 rgba(255,216,96,.0)}to{box-shadow:0 0 18px 4px rgba(255,216,96,.55)}}
+
+/* accessory icons */
+.card canvas.acc-ic{width:72px;height:72px}
+.mat canvas.acc-mini{width:24px;height:24px;vertical-align:middle;margin:-4px 4px -4px -2px;display:inline-block;background:none;image-rendering:pixelated}
+.card canvas.look-ic{width:72px;height:108px}
+.card canvas.mat-ic{width:48px;height:48px}
+.mat canvas.mat-mini{width:16px;height:16px;vertical-align:middle;margin:-3px 3px -2px -2px;display:inline-block;background:none;image-rendering:pixelated}
+/* ===== item display stand (shop / craft) ===== */
+.istage{position:relative;height:104px;margin:-2px -2px 8px;display:flex;align-items:center;justify-content:center;border-radius:3px;overflow:hidden;
+  background:radial-gradient(ellipse 55% 60% at 50% 45%,color-mix(in srgb,var(--rc) 26%,transparent),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.22));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 30%,transparent),inset 0 -14px 18px -10px rgba(0,0,0,.5)}
+.istage::after{content:"";position:absolute;left:28%;right:28%;bottom:10px;height:8px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)}
+.istage canvas{position:relative;z-index:1;margin:0!important;background:none!important;image-rendering:pixelated;animation:itemBob 3.2s ease-in-out infinite;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rc) 45%,transparent))}
+.istage canvas.gear-ic{width:84px;height:84px}
+.istage canvas.acc-ic{width:72px;height:72px}
+.istage .spark{position:absolute;z-index:2;width:3px;height:3px;background:#fff;border-radius:50%;top:22%;left:64%;box-shadow:0 0 6px 2px var(--rc);opacity:0;animation:itemSpark 3.2s ease-in-out infinite}
+@keyframes itemBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes itemSpark{0%,60%,100%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.3)}82%{opacity:0;transform:scale(.6)}}
+.card:hover .istage canvas{animation-duration:1.4s}
+.kstat{display:flex;flex-direction:column;gap:1px;font-size:11px;margin:4px 0 2px;padding:4px 6px;background:rgba(255,255,255,.03);border-left:2px solid var(--gold-d)}
+.abil.gear{border-left-color:#7ac08a}
+@media (prefers-reduced-motion:reduce){.istage canvas,.istage .spark{animation:none}}
+/* ===== developer mode ===== */
+#dev{position:absolute;right:12px;top:64px;z-index:60;width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(14,20,28,.97),rgba(8,10,16,.97));border:1px solid #4ad0a0;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.6);font-size:12px;color:var(--ink)}
+#dev.hidden{display:none}
+.dv-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(74,208,160,.3)}
+.dv-h b{font:700 12px "Cinzel",serif;letter-spacing:.14em;color:#7af0c0}.dv-h span{color:var(--muted);font-size:11px;margin-right:auto}
+.dv-h button{background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer}
+.dv-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dv-tabs button{flex:1;background:rgba(255,255,255,.04);border:1px solid transparent;color:var(--muted);padding:5px 4px;font-size:12px;cursor:pointer;border-radius:2px}
+.dv-tabs button.on{color:#0c1a14;background:#4ad0a0;font-weight:700}
+.dv-b{padding:8px 10px 10px;overflow:auto}
+.dv-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:6px 0}.dv-row>span{min-width:86px;color:var(--muted)}
+.dv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:6px 0}
+#dev button{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:var(--ink);padding:5px 8px;font-size:12px;border-radius:2px;cursor:pointer;text-align:left}
+#dev button:hover{border-color:#4ad0a0}#dev button.on{border-color:#4ad0a0;background:rgba(74,208,160,.16)}#dev button.gold{border-color:var(--gold);color:var(--gold)}
+#dev button i{float:right;font-style:normal;color:var(--muted);font-size:10px;margin-left:6px}#dev button.on i{color:#7af0c0}
+#dev .dv-tabs button,#dev .dv-h button{text-align:center}
+#dev input,#dev select{background:#0c1016;border:1px solid rgba(255,255,255,.18);color:var(--ink);padding:4px 6px;font-size:12px;border-radius:2px;width:90px}#dev select{width:auto;max-width:190px}
+.dv-note{color:var(--muted);font-size:11px;margin:4px 0}.dv-warn{color:#f0b070;font-size:11px;margin:2px 0 6px}
+.dv-live{margin-top:8px;padding:6px;background:rgba(0,0,0,.3);font:11px monospace;color:#9fe8c8;word-break:break-all}
+#dev-fps{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:61;font:11px monospace;color:#7af0c0;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:2px;pointer-events:none}#dev-fps.hidden{display:none}
+#app.dev-nohud #hud,#app.dev-nohud #bhud,#app.dev-nohud #touch,#app.dev-nohud #minimap,#app.dev-nohud #b-enemy,#app.dev-nohud #tut{display:none!important}
+
+/* ---- PART 35-39: key settings, weapon stats, forge result, training result, battle buttons ---- */
+.keyb{min-width:96px}.keyb.wait{border-color:var(--gold);color:#ffe9a3}
+.kstat .ks{display:grid;grid-template-columns:64px 1fr 48px 40px;align-items:center;gap:6px}
+.kstat .ks em{font-style:normal;color:var(--muted)}
+.kstat .ks i{height:4px;background:rgba(255,255,255,.08)}.kstat .ks u{display:block;height:100%;background:var(--gold-d)}
+.kstat .ks b{text-align:right}.kstat .ks small{font-size:10px;color:var(--muted)}.kstat .ks .up{color:#8fe08a}.kstat .ks .dn{color:#f09a8a}.kstat .ks .neu{color:#a8c8f0}
+#forge-btns:not(.hidden),.res-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#forge-btns .tbtn{min-width:130px}#forge-btns small{display:block;font:400 11px "Noto Sans KR",sans-serif;opacity:.75}
+.res-btns .tbtn{min-width:140px}
+.res-box .rl{gap:14px}.res-box .rl b{text-align:right}
+.abtn.mv{width:56px;height:56px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#be-state.open{border-color:#7af0ff;color:#b8f8ff}
+#be-state.counter{border-color:#8ab0ff;color:#c8d8ff}
+.bar span{top:-1px;line-height:12px}
+.bar.ehp span{line-height:10px}
+@media (max-width:1180px){#b-help{display:none}}
+/* narrow windows: the enemy bar sits between the player panel and the flee button instead of under them */
+@media (min-width:701px) and (max-width:920px){#b-enemy{left:234px;transform:none;width:calc(100vw - 234px - 84px)}}
+
+/* ===== boss cinematics, awakened boss bar ===== */
+#cine{--ac:#ffe080;position:absolute;inset:0;z-index:40;cursor:pointer}
+#cine.hidden{display:none}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#050508;animation:cineBar .5s ease both}
+#cine::before{top:0;border-bottom:1px solid var(--ac)}#cine::after{bottom:0;border-top:1px solid var(--ac)}
+@keyframes cineBar{from{height:0}}
+#cine-card{position:absolute;left:7vw;bottom:15vh;max-width:min(680px,86vw);opacity:0;text-shadow:0 2px 10px #000,0 0 24px rgba(0,0,0,.8);color:var(--ink)}
+#cine-card.in{animation:cineCard .7s ease both}
+@keyframes cineCard{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+#cine-card small{display:block;font:600 13px "Cinzel","Noto Sans KR",serif;letter-spacing:.14em;color:var(--ac)}
+#cine-card b{display:block;font:700 clamp(26px,5vw,54px)/1.1 "Cinzel",serif;color:#fbf2d8;margin:6px 0}
+#cine-card i{font:500 17px "Noto Sans KR",sans-serif;color:#e8dcc0}
+#cine-card em{display:block;font:500 clamp(15px,2.1vw,21px) "Noto Sans KR",sans-serif;color:#f0e8d4;margin-top:8px}
+#cine-skip{position:absolute;right:16px;bottom:calc(11vh + 12px);font:600 13px "Noto Sans KR",sans-serif;color:#eee;background:rgba(8,8,12,.72);border:1px solid var(--ac);padding:9px 14px;border-radius:2px;cursor:pointer}
+#app.cine-on #bhud,#app.cine-on #banner{visibility:hidden}
+#b-enemy .ehp{position:relative}
+#be-pips{position:absolute;inset:0;pointer-events:none}#be-pips i{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75);box-shadow:0 0 3px #000}
+#be-name em{font-style:normal;font-size:11px;font-family:"Noto Sans KR",sans-serif}
+#b-enemy.awake{width:min(620px,76vw);border-color:var(--ac);box-shadow:0 0 22px -8px var(--ac)}
+#b-enemy.awake .ehp{height:16px}#b-enemy.awake .ehp>i{background:linear-gradient(90deg,var(--ac),#fff4d8)}
+#b-enemy.awake #be-name{font-size:16px;letter-spacing:.05em}
+@media (min-width:701px) and (max-width:1080px){#b-enemy.awake{left:234px;transform:none;width:calc(100vw - 234px - 84px)}}
+@media (max-width:700px){#b-enemy.awake{width:calc(100vw - 24px)}#cine-card{left:18px;bottom:14vh}}
+#encounter{--gc:#e8dcc0;position:absolute;right:14px;top:96px;z-index:12;max-width:min(300px,62vw);padding:10px 14px;background:rgba(10,11,18,.86);border:1px solid var(--gc);border-left-width:4px;pointer-events:none;color:var(--ink)}
+#encounter.hidden{display:none}#encounter.in{animation:encIn 3.8s ease both}
+@keyframes encIn{0%{opacity:0;transform:translateX(30px)}8%,88%{opacity:1;transform:none}100%{opacity:0}}
+#encounter small{display:block;font:600 11px "Cinzel",serif;letter-spacing:.12em;color:var(--gc)}#encounter b{display:block;font-size:18px;margin:2px 0}#encounter span{font-size:12px;opacity:.85}
+
+/* ===== codex ===== */
+.cx-nav{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.cx-nav button,.cx-stages button{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);color:var(--ink);padding:8px 12px;cursor:pointer;border-radius:2px;text-align:left;min-height:40px}
+.cx-nav b{display:block;font:700 13px "Cinzel",serif}.cx-nav small,.cx-stages small{display:block;font-size:11px;opacity:.75}.cx-nav button.on,.cx-stages button.on{border-color:var(--gold);background:rgba(220,180,90,.14)}
+.cx-stages{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 12px}.cx-stages button{text-align:center;padding:6px 2px;font-weight:700}
+.cx-pic{display:flex;align-items:flex-end;justify-content:center;height:96px;background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--gc,#888) 38%,transparent),rgba(90,98,120,.22) 70%);border-bottom:2px solid var(--gc,#444)}
+.cx-pic canvas{max-width:94%;max-height:92px;image-rendering:pixelated;object-fit:contain}.cx-pic.big{height:190px;min-width:200px}.cx-pic.big canvas{max-height:184px}
+.cx-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}.cx-card{color:var(--ink);text-align:left;cursor:pointer;display:block;font:inherit;width:100%}.cx-card .nm,.cx-card .small{display:block}.cx-g{font-size:11px;color:var(--gc)}
+.cx-detail{display:grid;grid-template-columns:240px 1fr;gap:16px;margin-top:12px;align-items:start}.cx-row{display:grid;grid-template-columns:92px 1fr;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07)}.cx-row span:first-child{opacity:.65}.cx-row b{font-weight:500;line-height:1.5}
+.cx-bosses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}.cx-boss{display:grid;grid-template-columns:170px 1fr;gap:12px}.cx-boss .cx-pic.big{min-width:0;height:170px}.cx-boss .cx-pic.big canvas{max-height:164px}
+.cx-tro{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cx-tro small{display:block;text-align:center;font-size:11px;margin-top:3px}
+.cx-mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:6px 0 4px}.cx-mini .cx-pic{height:38px}.cx-mini canvas{max-height:35px}
+.fin-line{font-size:18px;animation:cineCard 1s ease both}.fin-line.d1{animation-delay:1.4s}.fin-line.d2{animation-delay:2.8s}.fin-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.fin-row>div{animation:cineCard .6s ease both}.fin-row small{font-size:11px}.fin-h{font-family:Cinzel,serif}
+@media (max-width:700px){.cx-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cx-stages{grid-template-columns:repeat(5,1fr)}.cx-detail,.cx-boss{grid-template-columns:1fr}.cx-tro,.fin-row{grid-template-columns:repeat(3,1fr)}#encounter{top:auto;bottom:38vh}}
+.cx-detail .cx-pic.big canvas{height:168px;width:auto;max-width:94%}
+#app.cine-on #dialog{z-index:60}
+
+#b-enemy.awake #be-state{white-space:nowrap}
+@media (max-width:1080px){#b-enemy.awake #be-name{font-size:14px;letter-spacing:0}}
+@media (max-width:700px){#hud-region{max-width:calc(100vw - 204px);padding:6px 8px;font-size:11px;line-height:1.35}#hud-region #hr-name{font-size:12px;letter-spacing:.02em}#hud-region #hr-sub{word-break:keep-all}}
+
+/* ---------- story: 《하늘을 돌린 칼》 ---------- */
+#bars{position:absolute;inset:0;pointer-events:none;z-index:28}#bars i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .5s}#bars i:first-child{top:0}#bars i:last-child{bottom:0}
+#app.story-on #bars i{height:7vh}#app.story-on #hud,#app.story-on #touch,#app.story-on #tut,#app.story-on #toasts,#app.story-on #banner,#app.story-throw #tut,#app.story-throw #bb-flee,#app.story-throw #b-enemy{visibility:hidden}
+#app.story-on #dialog,#app.story-throw #dialog{z-index:54;bottom:calc(7vh + 8px)}
+#story-skip{display:none;position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 8px);z-index:56;background:rgba(10,12,20,.6);border:1px solid rgba(220,190,120,.35);color:#d8c8a0;font-size:12px;padding:8px 12px;border-radius:2px;cursor:pointer}#app.story-on #story-skip{display:block}
+#story-black{position:absolute;inset:0;background:#05060a;z-index:27}
+#dialog.face{padding-left:100px}#dlg-face{display:none}#dialog.face #dlg-face{display:block;position:absolute;left:14px;top:18px;width:72px;height:72px;border:1px solid var(--gold-d);background:radial-gradient(circle at 50% 35%,#4a4334,#15161f)}#dlg-face canvas{width:72px;height:72px;image-rendering:pixelated;display:block}
+#dialog.nar .dlg-text{text-align:center;color:#e6dcc4;font-style:normal;padding:6px 10px}#dialog.nar .dlg-choices{justify-content:center}#dialog.me{border-color:#6a8ab8}#dialog.me .dlg-name{border-color:#8ab0e0;color:#d0e4ff}
+.dlg-text.in{animation:dlgin .35s ease-out}@keyframes dlgin{from{opacity:0;transform:translateY(4px)}}
+.dlg-choices button{min-height:40px}
+#cap{position:absolute;left:50%;bottom:17vh;transform:translateX(-50%);width:min(660px,calc(100vw - 40px));text-align:center;z-index:29;pointer-events:none;font:500 17px/1.7 "Noto Serif KR","Noto Sans KR",serif;color:#fff3d8;text-shadow:0 0 12px #000,0 1px 3px #000,0 0 3px #000}#cap small{display:block;font-size:12px;color:#e8c878;letter-spacing:.1em}#cap.in{animation:capin .7s ease-out}@keyframes capin{from{opacity:0}}#cap.run{z-index:53;bottom:14vh;font-size:19px}#app.story-on #cap{z-index:53;bottom:14vh}
+#chap{position:absolute;inset:0;z-index:52;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;background:radial-gradient(ellipse at center,rgba(4,6,14,.82),rgba(4,6,14,.2) 70%);text-align:center;padding:20px}#chap.hidden{display:none}#chap.in{animation:chap 3.4s both}#chap small{color:#d8b868;letter-spacing:.3em;font-size:14px}#chap b{font:700 clamp(26px,5vw,46px) "Noto Serif KR","Noto Sans KR",serif;color:#fff4dc;text-shadow:0 0 30px rgba(255,200,110,.45)}#chap i{font-style:normal;color:#cfc4a8;font-size:15px}@keyframes chap{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
+#paper{position:absolute;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:rgba(5,6,12,.72);padding:14px}#paper.hidden{display:none}
+.paper-box{width:min(640px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;background:linear-gradient(160deg,#f0e3c4,#dcc79c);color:#3a2a18;border:1px solid #8a6a3a;box-shadow:0 18px 60px #000,inset 0 0 60px rgba(120,80,30,.28);padding:24px 28px 14px}
+.paper-box h3{font:700 19px "Noto Serif KR","Noto Sans KR",serif;text-align:center;margin:0 0 4px}.paper-box h3:empty{display:none}.paper-sub{text-align:center;font-size:12px;opacity:.65;margin-bottom:8px}.paper-body{overflow:auto;flex:1;min-height:90px;font:500 16px/1.95 "Noto Serif KR","Noto Sans KR",serif;padding:10px 4px;cursor:pointer}.paper-body p{margin:0 0 1.2em;white-space:normal}.paper-body p.new{animation:capin .9s ease-out}.paper-body em{font-style:normal;font-weight:700;color:#8a3a1a}
+.paper-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid rgba(110,80,40,.35);padding-top:10px;font-size:12px}.paper-foot button{background:transparent;border:1px solid rgba(90,60,30,.5);color:inherit;padding:9px 14px;margin-left:6px;cursor:pointer;min-height:40px}.paper-foot button.main{background:#5a3a1c;color:#f6e8c8}
+#paper.stone .paper-box{background:linear-gradient(170deg,#6a6a70,#46464e);color:#ece8dc;border-color:#8a8a92}#paper.stone .paper-body{text-align:center}#paper.stone .paper-body em{color:#ffe0a0}
+#paper.epic .paper-box{background:linear-gradient(165deg,#2a2622,#171513);color:#e8d8b4;border-color:#a8823e}#paper.epic .paper-body{text-align:center;min-height:min(50vh,420px)}#paper.epic em{color:#ffd888}#paper.epic .main,#paper.stone .main,#paper.map .main{background:#7a5a26;color:#fff0cc}
+#paper.sky,#paper.letter{background:transparent}#paper.sky .paper-box{background:rgba(4,8,22,.45);border:0;box-shadow:none;color:#fff2d0;text-align:center}#paper.sky .paper-body{font-size:20px}#paper.sky em{color:#ffe29a;font-size:23px}#paper.letter .paper-body{font-size:18px;text-align:center}#paper.sky .main{background:rgba(120,90,40,.6)}
+#paper.map .paper-box{width:min(780px,100%);background:linear-gradient(165deg,#10162c,#0a0d1c);color:#e6d8b0;border-color:#8a7038}
+.starmap{width:100%;display:block}.starmap text{fill:#8d8468;font-size:11px}.starmap text.on{fill:#f0d890}.ray{stroke:#e8c060;stroke-width:1.2;opacity:.75}.ray.new{stroke:#fff0b0;stroke-width:2.2;opacity:1;stroke-dasharray:600;animation:ray 2.4s ease-out}@keyframes ray{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}.map-notes span{display:block;text-align:center;font:500 14px/1.8 "Noto Serif KR","Noto Sans KR",serif;color:#d8c898}
+.bk-now{border-left:3px solid var(--gold);padding:8px 12px;background:rgba(220,180,90,.1)}.bk-ch{border:1px solid rgba(220,190,120,.2);background:rgba(255,255,255,.025);padding:12px 16px;margin-bottom:10px}.bk-ch.full{border-color:rgba(230,190,100,.55)}.bk-ch.shut{opacity:.6}.bk-ch h4{margin:0 0 6px;font:700 16px "Noto Serif KR","Noto Sans KR",serif;color:#f1dfb0}.bk-ch h4 small{font-size:12px;opacity:.6}
+.bk .gran{font:500 14.5px/1.8 "Noto Serif KR","Noto Sans KR",serif;color:#cbbd98;margin:4px 0}.bk .mine{font:500 15px/1.8 "Noto Serif KR","Noto Sans KR",serif;color:#a8d0f0;margin:8px 0 4px}.bk .blank{font-size:12.5px;color:#9a9484;border-top:1px dashed rgba(220,190,120,.25);padding-top:6px;margin:8px 0 0}
+.bk-l{display:flex;gap:12px;font-size:13.5px;line-height:1.7;padding:2px 0}.bk-l span{flex:0 0 104px;color:#a89a74}.bk-l b{font-weight:500}.bk-l s{opacity:.65}.bk-epic{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:8px 0}.bk-epic button,.bk-docs button{background:rgba(255,255,255,.035);border:1px solid rgba(220,190,120,.3);color:var(--ink);padding:10px 12px;text-align:left;cursor:pointer;min-height:42px}.bk-epic button:disabled{opacity:.4;cursor:default}.bk-epic button b,.bk-epic button small{display:block}.bk-epic button small{opacity:.65;font-size:11.5px;margin-top:3px}.bk-docs{display:flex;flex-wrap:wrap;gap:8px}
+.bk-song{font:500 14.5px/1.95 "Noto Serif KR","Noto Sans KR",serif;color:#e0d2ac}.bk-law{border:1px solid rgba(220,190,120,.25);font-size:13px;margin-bottom:10px}.bk-law>div{display:grid;grid-template-columns:56px 1fr 1fr 1.3fr;gap:8px;padding:8px 10px;border-top:1px solid rgba(220,190,120,.12)}.bk-law .h{color:#a89a74;border-top:0}
+.lore,.lore-in{font:500 13px/1.7 "Noto Serif KR","Noto Sans KR",serif;color:#d8c48e}.lore{margin:5px 0;border-left:2px solid rgba(220,180,90,.4);padding-left:8px;text-align:left}.mat-note{display:flex;gap:8px;align-items:baseline;font:500 13px/1.6 "Noto Serif KR","Noto Sans KR",serif;color:#c8b98e;margin:2px 0}.mat-note .mat{flex:0 0 auto}.note{background:rgba(235,220,180,.08);border:1px solid rgba(220,190,120,.22);padding:8px 12px;margin-top:8px;text-align:left}.note small{color:#a89a74;font-size:11px}.note p{margin:3px 0;font:500 14px/1.7 "Noto Serif KR","Noto Sans KR",serif;color:#eadbb2}.note .margin{color:#b8a8e0;font-size:13px}.fall-line{font-style:normal;color:#e8d8b0}.qh.tale{color:#9ad0ff}
+@media(max-width:700px){#dialog.face{padding-left:80px}#dialog.face #dlg-face{width:56px;height:56px}#dlg-face canvas{width:56px;height:56px}.paper-box{padding:18px 16px 12px}.paper-body{font-size:15px}#cap{font-size:15px;bottom:24vh}.bk-l{flex-direction:column;gap:0}.bk-l span{flex:none}.bk-law>div{grid-template-columns:40px 1fr 1fr}.bk-law>div>:nth-child(4){grid-column:2/4}}
+
+/* murals and old stones */
+.paper-art{display:block;margin:6px auto 12px;max-width:100%;max-height:36vh;min-height:0;object-fit:contain;image-rendering:pixelated}
+#paper.relic{background:radial-gradient(ellipse at center,rgba(8,7,8,.93) 30%,rgba(5,6,12,.7))}#paper.relic .paper-box{width:min(720px,100%);background:none;border:0;box-shadow:none;color:#e9dfc9}#paper.relic .paper-art{max-height:44vh;margin:0 auto 4px}#paper.relic .paper-body{text-align:center;min-height:130px}#paper.relic .paper-body em{font-style:normal;font-weight:700;color:#f0c987}#paper.relic .paper-foot{border-color:rgba(220,200,160,.18)}#paper.relic .paper-foot button{border-color:rgba(220,200,160,.35)}#paper.relic .paper-foot .main{background:rgba(122,90,38,.75);color:#fff0cc}
+.bk-marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.bk-marks>*{border:1px solid rgba(220,190,120,.25);background:rgba(255,255,255,.03);color:inherit;padding:8px;font:500 12.5px "Noto Sans KR",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:124px;text-align:center}
+.bk-marks>div{opacity:.4}.bk-marks img{image-rendering:pixelated;width:100%;height:92px;object-fit:contain}.bk-marks button{cursor:pointer}.bk-marks button:hover{border-color:var(--gold)}
+@media(max-height:480px) and (orientation:landscape){#paper.relic .paper-box{width:min(820px,100%);display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}#paper.relic h3,#paper.relic .paper-foot{grid-column:1/-1}#paper.relic .paper-art{max-height:100%;align-self:center}}
