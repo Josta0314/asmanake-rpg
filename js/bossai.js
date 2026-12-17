@@ -157,11 +157,11 @@ export class BossBrain {
   }
   // ---------- zones ----------
   zone(x0, x1, tele, active, dmg, o = {}) {
-    const B = this.B; if (x0 > x1) [x0, x1] = [x1, x0]; const w = Math.max(.2, x1 - x0); const col = o.color || '#ff4a3a';
+    const B = this.B; if (x0 > x1) [x0, x1] = [x1, x0]; const w = Math.max(.2, x1 - x0); const col = o.color || '#ff4a3a', floor = o.kind === 'hazard' ? '#ff4a3a' : col; // QA: a hazard filled in the boss accent vanished on floors of the same colour (ice, gold, sand, violet rings); the accent stays on its edge bars
     const g = new THREE.Group(); g.position.set((x0 + x1) / 2, 0, 0); B.root.add(g);
     const mat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const base = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), mat(col)); base.rotation.x = -Math.PI / 2; base.position.y = .04; g.add(base);
-    const fg = new THREE.PlaneGeometry(w, 2.2); fg.translate(o.fromLeft ? w / 2 : -w / 2, 0, 0); const fill = new THREE.Mesh(fg, mat(col)); fill.material.opacity = .45; fill.rotation.x = -Math.PI / 2; fill.position.set(o.fromLeft ? -w / 2 : w / 2, .05, 0); fill.scale.x = .001; g.add(fill);
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), mat(floor)); base.rotation.x = -Math.PI / 2; base.position.y = .04; g.add(base);
+    const fg = new THREE.PlaneGeometry(w, 2.2); fg.translate(o.fromLeft ? w / 2 : -w / 2, 0, 0); const fill = new THREE.Mesh(fg, mat(floor)); fill.material.opacity = .45; fill.rotation.x = -Math.PI / 2; fill.position.set(o.fromLeft ? -w / 2 : w / 2, .05, 0); fill.scale.x = .001; g.add(fill);
     const edges = []; for (const ex of [-w / 2, w / 2]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(.07, 2.6), mat(col)); e.material.opacity = .7; e.position.set(ex, 1.3, .12); g.add(e); edges.push(e); }
     const z = { x0, x1, tele: Math.max(.5, tele), active, dmg, t: 0, hit: false, g, base, fill, edges, kind: o.kind || 'strike', tick: o.tick || 0, tickT: 0, check: o.check || null, onStrike: o.onStrike || null, label: o.label, group: o.group || null };
     this.zones.push(z); this.log.zones++; return z;

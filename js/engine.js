@@ -149,7 +149,7 @@ export class Weather {
     for (let i = 0; i < this.n; i++) {
       const x = (Math.random() - .5) * this.box[0], y = Math.random() * this.box[1], z = (Math.random() - .5) * this.box[2];
       const size = { snow: .16, ash: .14, motes: .1, fireflies: .2, embers: .14, dust: .1, wind: .06, mist: 1.6, shafts: .09, rain: .06, leaves: .14 }[kind] || .1;
-      this.p.emit(x, y, z, 0, 0, 0, 1e9, size * (.6 + Math.random() * .8), C, { alpha: kind === 'mist' ? .05 : kind === 'wind' ? .35 : .85 });
+      this.p.emit(x, y, z, 0, 0, 0, 1e9, size * (.6 + Math.random() * .8), C, { alpha: kind === 'mist' ? .032 : kind === 'wind' ? .35 : .85 });
       this.seed.push(Math.random() * 100);
     }
     this.t = 0; this.center = new THREE.Vector3();

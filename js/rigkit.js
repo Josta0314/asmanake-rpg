@@ -9,7 +9,7 @@ export const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 export const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 
 // part: like mk, plus glow (keeps its colour in the bloom mask)
-export function part(id, w, h, draw, o = {}) { const p = mk(id, w, h, draw, o); p.glow = !!o.glow; p.rot0 = o.rot0 || 0; return p; }
+export function part(id, w, h, draw, o = {}) { const p = mk(id, w, h, draw, o); p.glow = !!o.glow; p.noGlow = o.glow === false; p.rot0 = o.rot0 || 0; return p; }
 
 // two-segment limb, drawn hanging down. id = upper part, id + '2' = lower part (child, bends at the joint)
 export function limb(id, x, y, l1, l2, r, R, o = {}) {
@@ -86,8 +86,8 @@ function die(r, d) {
     case 'burst': P.forEach((p, i) => { if (p.parent) return; const q = ease(d / 1.1), a = rnd(i) * 6.28; p.x += cos(a) * 30 * q; p.y += sin(a) * 22 * q - 8 * q; p.rot += (rnd(i + 2) - .5) * 4 * q; p.alpha *= 1 - .6 * q; }); break; // flies apart
     case 'rise': C.y -= 22 * k; C.sx *= 1 - .45 * k; C.sy *= 1 + .3 * k; P.forEach(p => { p.alpha *= 1 - .45 * k; }); break; // released upwards
     case 'implode': C.sx *= Math.max(.08, 1 - k * k); C.sy *= Math.max(.08, 1 - k * k); C.y -= r.H * .35 * k * k; C.rot += 3 * k * k; break; // pulled into its own core
-    case 'fall': C.y -= r.W * .12 * k; C.rot += -1.1 * k; break;                  // drops out of the air
+    case 'fall': C.y -= r.W * .06 * k; C.rot += -.75 * k; C.x += r.W * .2 * k; break;                  // drops out of the air
     case 'strings': P.forEach((p, i) => { const q = ease((d - rnd(i) * .5) / .4); p.rot += (rnd(i + 3) - .5) * 1.6 * q; }); C.sy *= 1 - .45 * ease((d - .3) / .7); break; // strings cut one by one
-    case 'curl': { const h = r.H * .32, s = 1 - .3 * k; C.rot += 2.6 * k; C.sx *= s; C.sy *= s; C.x -= sin(2.6 * k) * h * s; C.y += cos(2.6 * k) * h * s - h * (1 - .35 * k); break; }
+    case 'curl': { const h = r.H * .32, s = 1 - .3 * k; C.rot += 2.6 * k; C.sx *= s; C.sy *= s; C.x -= sin(2.6 * k) * h * s; C.y += cos(2.6 * k) * h * s - h * (1 + .2 * k); break; }
   }
 }

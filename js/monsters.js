@@ -372,7 +372,7 @@ export function drawGlow(r, flash = 0) {
   const ctx = r.gctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, r.cw, r.ch); ctx.imageSmoothingEnabled = false;
   const items = [...r.parts.filter(p => !p.hidden).map(p => ({ z: p.dz, p })), ...r.chains.filter(c => !c.hidden).map(c => ({ z: c.z, c }))].sort((a, b) => a.z - b.z);
   for (const it of items) {
-    if (it.p) { const p = it.p; ctx.globalAlpha = 1; putM(ctx, p.M, r); ctx.drawImage((p.glow || GLOW_PARTS.has(p.id)) && !p.broken ? p.img : p.black, 0, 0); if (p.flash > 0) { ctx.globalAlpha = Math.min(1, p.flash) * .8; ctx.drawImage(p.white, 0, 0); } }
+    if (it.p) { const p = it.p, a = p.alpha * r.alpha; if (a < .02) continue; ctx.globalAlpha = a; putM(ctx, p.M, r); ctx.drawImage((p.glow || (GLOW_PARTS.has(p.id) && !p.noGlow)) && !p.broken ? p.img : p.black, 0, 0); if (p.flash > 0) { ctx.globalAlpha = Math.min(1, p.flash) * .8 * a; ctx.drawImage(p.white, 0, 0); } } // faded parts (phase-only cracks, a fading canopy) glow and occlude only as much as they show
     else { const c = it.c; ctx.setTransform(1, 0, 0, 1, r.pl, r.pt); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; for (const q of c.pts) { ctx.beginPath(); ctx.arc(q.x, q.y, q.r + .5, 0, 7); ctx.fill(); } if (c.flash > 0) { ctx.globalAlpha = c.flash * .8; ctx.fillStyle = '#fff'; for (const q of c.pts) { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); } } }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);

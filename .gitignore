@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 Thumbs.db
 desktop.ini
+qa_art/
+tools/shotsrv.py
