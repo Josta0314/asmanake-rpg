@@ -20,6 +20,7 @@ import { makeCharSheet } from './sprites.js';
 import { writeSave, defaultSave, status as saveStatus, watchOtherTabs, restoreBackup, backupInfo, migrateLegacy, loadSettings, saveSettings, loadSlot, selectSlot, createSlot, onSaveState, storageWorks, slotSummary } from './save.js';
 import { cloud, initCloud, push as cloudPush, pushDelete, pull as cloudPull, cloudLabel } from './cloud.js';
 import { MenuScene } from './menu.js';
+import { Intro } from './intro.js';
 import { SlotScreen } from './slots.js';
 import { forgeAttempt, playForge, attackOf, ForgeFlow } from './forge.js';
 import { TrainingFlow } from './training.js';
@@ -488,10 +489,10 @@ const G = {
     if (this.busy) return; this.persist('title'); this.busy = true; await this.fade(true);
     if (this.explore) { this.explore.dispose(); this.explore = null; }
     this.slot = null; selectSlot(null); this.mode = 'title'; this.scene = null;
-    show('hud', false); show('bhud', false); show('touch', false); this.ui.prompt(null); $('grade').classList.add('hidden');
-    this.useMenu(); show('title', true); await wait(60); await this.fade(false); this.busy = false;
+    show('hud', false); show('bhud', false); show('touch', false); this.ui.prompt(null); $('grade').classList.add('hidden'); $('banner').classList.add('hidden');
+    this.useMenu(); this.intro.rest(); show('title', true); await wait(60); await this.fade(false); this.busy = false;
   },
-  useMenu() { this.mode = 'title'; this.menu.sky(); this.engine.use(this.menu.scene, this.menu.cam); this.engine.look({ tint: '#e8f0ff', sat: 1.12, contrast: 1.1, vig: .62, lift: '#000206' }); audio.setMusic('village'); audio.setAmbient({ crickets: 1 }); },
+  useMenu() { this.mode = 'title'; this.menu.sky(); this.engine.use(this.menu.scene, this.menu.cam); this.engine.look({ tint: '#ffffff', sat: 1.12, contrast: 1.06, vig: .4, lift: '#000206' }); audio.setMusic('title'); audio.setAmbient({ crickets: 1, wind: .35 }); },
   openServer() {
     const rows = [['클라우드 저장 서버', `${cloudLabel()}`], ['상태', cloud.detail], ['브라우저 저장소', storageWorks() ? '사용 가능' : '사용 불가'], ['마지막 동기화', cloud.last ? new Date(cloud.last).toLocaleTimeString() : '—']];
     const slots = ['A', 'B', 'C', 'D', 'E'].map(id => { const c = cloud.slots[id]; const l = slotSummary(id); return `<div class="row"><span>SLOT ${id}</span><b>${l.empty ? '비어 있음' : 'Lv ' + l.level} · ${c ? (c.deleted ? '클라우드: 삭제됨' : '클라우드: ' + new Date(c.t).toLocaleString()) : cloud.state === 'online' ? '클라우드: 없음' : '클라우드: —'}</b></div>`; }).join('');
@@ -557,10 +558,10 @@ async function boot() {
     G.refreshPlayer();
     checkBestiary({ ATK, STYLES, ARENAS });
     setLoad(65, '디오라마 세계를 짓는 중…'); await wait(30);
-    G.menu = new MenuScene(G); G.useMenu();
+    G.menu = new MenuScene(G); G.useMenu(); G.intro = new Intro(G);
     setLoad(100, '준비 완료'); await wait(200);
   } catch (err) { console.error(err); $('load-text').textContent = '오류: ' + err.message; return; }
-  show('loading', false); show('title', true);
+  { const L = $('loading'); L.classList.add('gone'); setTimeout(() => show('loading', false), 900); } G.intro.open();
   watchOtherTabs(() => { G.ui.toast('다른 탭에서 같은 슬롯이 갱신되었습니다. 덮어쓰기를 막기 위해 이 탭은 저장을 멈춥니다.'); });
   if (!storageWorks()) G.ui.toast('브라우저 저장소를 사용할 수 없습니다. 클라우드 저장 또는 EXPORT 백업을 사용하세요.');
   $('btn-play').onclick = () => { audio.init(); audio.play('confirm'); show('title', false); G.slotsUI.open('title'); };
@@ -582,11 +583,11 @@ function frame(dt) {
   const E = G.explore; G.exitT -= dt;
   const resOpen = !$('result').classList.contains('hidden');
   const ov = `${G.menuOpen}|${G.dialogOpen}|${G.busy}|${G.mode}|${!!G.forging}`; if (ov !== lastOverlay) { if (lastOverlay) input.reset('state ' + ov); lastOverlay = ov; } // menus, dialogs, pause, scene changes
-  { const st = G.save.settings; G.engine.setDof(!st.dof ? null : G.menuOpen || G.mode === 'title' || resOpen || G.forging ? 'menu' : G.mode === 'story' || G.inScene || (G.mode === 'battle' && G.scene && G.scene.cine) ? 'scene' : G.mode === 'explore' ? 'play' : null); } // a fight and the range stay sharp from front to back
+  { const st = G.save.settings; G.engine.setDof(!st.dof ? null : G.mode === 'title' && !G.menuOpen ? 'vista' : G.menuOpen || resOpen || G.forging ? 'menu' : G.mode === 'story' || G.inScene || (G.mode === 'battle' && G.scene && G.scene.cine) ? 'scene' : G.mode === 'explore' ? 'play' : null); } // a fight and the range stay sharp from front to back
   if (G.story.paperNext) { if (input.pressed('Space') || input.pressed('Enter') || input.pressed('KeyE')) G.story.paperNext(); }
   else if (G.dialogOpen && (input.pressed('Space') || input.pressed('Enter') || input.pressed('KeyE')) && G.ui.dlgNext) G.ui.dlgNext();
   if (G.mode === 'title') {
-    G.menu.update(dt, G.engine);
+    G.intro.update(dt); G.menu.update(dt, G.engine);
     if (input.pressed('Escape') && !G.busy) { if (G.menuOpen) G.ui.closeMenu(); else if (G.slotsOpen) G.slotsUI.close(); else if (!$('server').classList.contains('hidden')) $('srv-close').click(); }
   } else if (G.mode === 'explore') {
     if (G.slotsOpen) { if (input.pressed('Escape') && !G.busy) G.slotsUI.close(); }
