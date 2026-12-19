@@ -1,4 +1,5 @@
 // Procedural audio: SFX, ambience and a small sequencer for region music.
+import { Score } from './score.js';
 const THEMES = {
   title:   { bpm: 72, root: 50, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], lead: 'triangle', arp: 'sine', drums: 0, seed: 3, bright: 1 },
   village: { bpm: 88, root: 55, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'triangle', arp: 'triangle', drums: 0, seed: 11, bright: 1 },
@@ -127,7 +128,9 @@ export class GameAudio {
   }
   // ---- music ----
   setMusic(key) {
-    if (!this.ctx || this.themeKey === key) return; this.themeKey = key;
+    if (!this.ctx || this.themeKey === key || (key === 'title' && this.themeKey === 'reveal')) return; this.themeKey = key;
+    if (this.score) { this.score.stop(key === 'reveal' ? .25 : .9); this.score = null; }
+    if (key === 'opening' || key === 'reveal' || key === 'title') { this.theme = null; this.score = new Score(this.ctx, this.mus, key); return; } // written music: see score.js
     const th = THEMES[key] || THEMES.village; this.theme = th; this.step = 0; this.next = this.ctx.currentTime + .1;
     const r = rng(th.seed); this.melody = []; let deg = 0;
     for (let i = 0; i < 32; i++) { if (r() < .32) this.melody.push(null); else { deg = Math.max(-2, Math.min(9, deg + Math.floor(r() * 5) - 2)); this.melody.push(deg); } }
@@ -142,13 +145,16 @@ export class GameAudio {
     let at = t; for (const [a, b, d0] of K) { const d = d0 * (low ? 1.5 : 1); const o = c.createOscillator(); o.type = wave; o.frequency.setValueAtTime(Math.max(28, f * a), at); o.frequency.exponentialRampToValueAtTime(Math.max(24, f * b), at + d); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = wob; lg.gain.value = f * .12; l.connect(lg); lg.connect(o.frequency);
       const g = c.createGain(); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime((low ? .34 : .16) * soft, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + d); o.connect(g); g.connect(this.sfx); o.start(at); l.start(at); o.stop(at + d + .05); l.stop(at + d + .05); this.noise(at, d * .8, { type: 'bandpass', f: nf, f2: nf * b / a, q: 1.2, g: kind === 'hit' ? .1 : .07 }); at += d * .72; }
   }
-  stopMusic() { this.theme = null; this.themeKey = null; }
+  stopMusic() { this.theme = null; this.themeKey = null; if (this.score) { this.score.stop(.9); this.score = null; } }
+  // one clear bell for every knife thrown from the title screen, always in tune with the music
+  skyNote(n) { if (!this.score) return; const N = [74, 76, 78, 81, 83, 86, 88, 90, 93]; this.score.S.bell(this.ctx.currentTime + .01, N[((n % 9) + 9) % 9], .09, 2.6); }
   deg2midi(th, d, oct = 0) { const n = th.scale.length; const o = Math.floor(d / n); const i = ((d % n) + n) % n; return th.root + th.scale[i] + 12 * (o + oct); }
   tick() {
     if (!this.ctx) return; const c = this.ctx;
     // random ambience events
     if (this.birds && Math.random() < .012 * this.birds) { const t = c.currentTime; const f = 2500 + Math.random() * 1800; for (let i = 0; i < 2 + Math.random() * 3; i++) this.tone(t + i * .09, f, .07, { f2: f * 1.3, g: .03, dest: this.amb }); }
     if (this.crickets && Math.random() < .03 * this.crickets) { const t = c.currentTime; for (let i = 0; i < 4; i++) this.tone(t + i * .045, 4200, .03, { g: .015, wave: 'square', dest: this.amb }); }
+    if (this.score) this.score.run();
     const th = this.theme; if (!th) return;
     const spb = 60 / th.bpm / 2; // 8th notes
     while (this.next < c.currentTime + .15) {

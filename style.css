@@ -281,6 +281,13 @@ select{background:#151826;color:var(--ink);border:1px solid var(--gold-d);paddin
 .fl-btn:hover .fl-mark,.fl-btn:focus-visible .fl-mark{opacity:1;transform:none}
 .title-menu:hover .fl-btn:focus-visible:not(:hover){color:#e9e4f2;padding-left:34px}.title-menu:hover .fl-btn:focus-visible:not(:hover)::before,.title-menu:hover .fl-btn:focus-visible:not(:hover) .fl-mark{opacity:0}
 #title .title-foot{position:absolute;left:clamp(28px,6.4vw,120px);bottom:max(3.4vh,14px);margin:0;font:500 clamp(12px,1.5vh,14px) "Noto Sans KR",sans-serif;letter-spacing:.08em;color:#cfc6e4;text-shadow:0 1px 4px #000}
+/* the forged logo (logo.js) lies over the text it was made from */
+.fl-logo span.forged{position:relative;background:none!important;color:transparent;overflow:visible}
+.fl-logo .forged canvas,.fl-logo .gleam{position:absolute;display:block}
+.fl-logo .gleam{-webkit-mask-size:100% 100%;mask-size:100% 100%;background:linear-gradient(105deg,rgba(255,255,255,0) 45%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 55%) no-repeat;background-size:260% 100%;background-position:160% 0}
+#title.ready .gleam{animation:gleam 8s 1s ease-in-out infinite}#title.ready .fl-gold .gleam{animation-delay:1.25s}#title.reveal:not(.ready) .gleam{animation:gleam 5s .5s ease-out 1}
+@keyframes gleam{0%{background-position:160% 0}24%,100%{background-position:-70% 0}}
+#title{cursor:crosshair}#title .title-inner{cursor:default}
 /* the knife reaches the star: blade first, then the two words, then the menu */
 #title.ready .fl-logo span{animation:fl-gleam 8s 1s ease-in-out infinite}#title.ready .fl-logo .fl-gold{animation-delay:1.25s}
 #title.reveal{animation:fl-dim 1s both}
@@ -315,7 +322,7 @@ select{background:#151826;color:var(--ink);border:1px solid var(--gold-d);paddin
   #title{align-items:stretch;justify-content:center;background:linear-gradient(180deg,rgba(5,7,22,.62) 0%,rgba(5,7,22,.2) 34%,rgba(5,7,22,0) 48%,rgba(5,7,22,.35) 66%,rgba(4,5,16,.86) 100%)}
   #title .title-inner{padding:max(5vh,env(safe-area-inset-top)) 0 calc(5.4vh + env(safe-area-inset-bottom));width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
   .fl-logo{--s:min(17.5vw,12vh,130px);align-items:center}.fl-sub{font-size:clamp(9px,2.5vw,16px);letter-spacing:.13em}
-  #title .title-menu{margin-top:auto;align-items:center}.fl-btn{min-width:min(290px,78vw);min-height:44px;padding-top:4px;padding-bottom:4px;align-items:center}#title .title-menu{gap:0}#title .title-foot{left:0;right:0;bottom:calc(2.2vh + env(safe-area-inset-bottom));text-align:center}
+  #title .title-menu{margin-top:auto;align-items:center}.fl-btn{min-width:min(290px,78vw);min-height:44px;padding-top:4px;padding-bottom:4px;align-items:center}#title .title-menu{gap:0}#title .title-foot{left:0;right:0;bottom:calc(2.2vh + env(safe-area-inset-bottom));text-align:center;font-size:11px;letter-spacing:.02em}
 }
 @media (max-height:520px) and (min-aspect-ratio:1/1){ .fl-logo{--s:min(17vh,9vw)} #title .title-menu{margin-top:8px;gap:0}.fl-btn{padding-top:5px;padding-bottom:5px;min-height:40px;align-items:center}.fl-btn b{font-size:17px}#title .title-foot{display:none}#title .title-inner{padding-bottom:0} }
 @media (prefers-reduced-motion:reduce){ #title *,#intro *,#title{animation:none!important} }

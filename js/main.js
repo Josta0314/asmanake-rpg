@@ -21,6 +21,7 @@ import { writeSave, defaultSave, status as saveStatus, watchOtherTabs, restoreBa
 import { cloud, initCloud, push as cloudPush, pushDelete, pull as cloudPull, cloudLabel } from './cloud.js';
 import { MenuScene } from './menu.js';
 import { Intro } from './intro.js';
+import { forgeLogo } from './logo.js';
 import { SlotScreen } from './slots.js';
 import { forgeAttempt, playForge, attackOf, ForgeFlow } from './forge.js';
 import { TrainingFlow } from './training.js';
@@ -558,7 +559,7 @@ async function boot() {
     G.refreshPlayer();
     checkBestiary({ ATK, STYLES, ARENAS });
     setLoad(65, '디오라마 세계를 짓는 중…'); await wait(30);
-    G.menu = new MenuScene(G); G.useMenu(); G.intro = new Intro(G);
+    G.menu = new MenuScene(G); G.useMenu(); G.intro = new Intro(G); forgeLogo($('title'));
     setLoad(100, '준비 완료'); await wait(200);
   } catch (err) { console.error(err); $('load-text').textContent = '오류: ' + err.message; return; }
   { const L = $('loading'); L.classList.add('gone'); setTimeout(() => show('loading', false), 900); } G.intro.open();
